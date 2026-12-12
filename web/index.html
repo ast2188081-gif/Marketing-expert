@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marketing expert — ИИ-агент контента</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--fg:#1b1b1b;--mut:#6b6b6b;--acc:#FF5A36;--line:#e6e3dd}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+header{display:flex;align-items:center;gap:16px;padding:16px 24px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}
+header b{font-size:18px}nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{border:0;background:none;padding:8px 14px;border-radius:999px;font:inherit;cursor:pointer;color:var(--mut)}
+nav button.on{background:var(--fg);color:#fff}
+main{max-width:1100px;margin:0 auto;padding:24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input,textarea,select{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:999px;padding:12px 22px;font:inherit;font-weight:600;cursor:pointer;margin-top:14px}
+.btn.sec{background:var(--fg)}.btn:disabled{opacity:.5;cursor:wait}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600}.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:#f0ede8}
+.tag.reels{background:#ffe3dc}.mini{font-size:12px;padding:6px 10px;margin:2px;border-radius:999px;border:1px solid var(--line);background:#fff;cursor:pointer}
+.slides{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px}
+.slide{flex:0 0 auto;width:324px;height:405px;border-radius:10px;overflow:hidden;border:1px solid var(--line);position:relative}
+.slide iframe{width:1080px;height:1350px;border:0;transform:scale(.3);transform-origin:0 0;pointer-events:none}
+.err{color:#b3261e;white-space:pre-wrap}.mut{color:var(--mut);font-size:14px}
+pre{white-space:pre-wrap;font:inherit;margin:0}
+#login{max-width:380px;margin:12vh auto}
+.hidden{display:none}
+</style></head>
+<body>
+<div id="login" class="card">
+  <h2>Вход</h2><p class="mut">Введите пароль, заданный в Vercel (APP_PASSWORD).</p>
+  <input id="pw" type="password" placeholder="Пароль" onkeydown="if(event.key==='Enter')login()">
+  <button class="btn" onclick="login()">Войти</button><p id="lerr" class="err"></p>
+</div>
+
+<div id="app" class="hidden">
+<header><b>Marketing expert</b>
+<nav>
+  <button data-t="plan" class="on">Контент-план</button>
+  <button data-t="script">Сценарий рилс</button>
+  <button data-t="carousel">Карусель</button>
+  <button data-t="brand">Профиль</button>
+</nav></header>
+<main>
+<section id="t-plan">
+  <div class="card">
+    <div class="row">
+      <div><label>Дней</label><input id="p-days" type="number" value="14" min="1" max="31"></div>
+      <div><label>Начало</label><input id="p-start" type="date"></div>
+    </div>
+    <label>Фокус периода (необязательно)</label><input id="p-focus" placeholder="например: запуск наставничества 20 января">
+    <button class="btn" onclick="makePlan(this)">Составить план</button>
+    <span class="mut" id="p-st"></span>
+  </div>
+  <div id="p-out"></div>
+</section>
+
+<section id="t-script" class="hidden">
+  <div class="card">
+    <label>Тема рилс</label><input id="s-topic">
+    <div class="row"><div><label>Длительность, сек</label><input id="s-dur" type="number" value="40"></div></div>
+    <button class="btn" onclick="makeScript(this)">Написать сценарий</button> <span class="mut" id="s-st"></span>
+  </div>
+  <div id="s-out"></div>
+</section>
+
+<section id="t-carousel" class="hidden">
+  <div class="card">
+    <label>Тема карусели</label><input id="c-topic">
+    <div class="row"><div><label>Слайдов</label><input id="c-n" type="number" value="8" min="3" max="10"></div></div>
+    <button class="btn" onclick="makeCarousel(this)">Сделать карусель</button> <span class="mut" id="c-st"></span>
+  </div>
+  <div id="c-out"></div>
+</section>
+
+<section id="t-brand" class="hidden">
+  <div class="card">
+    <p class="mut">Профиль эксперта: ниша, аудитория, тон, рубрики, цвета. Сохраняется в этом браузере.</p>
+    <textarea id="brand" style="min-height:520px"></textarea>
+    <button class="btn sec" onclick="saveBrand()">Сохранить</button> <span class="mut" id="b-st"></span>
+  </div>
+</section>
+</main></div>
+
+<script>
+const $=id=>document.getElementById(id);
+let PW=localStorage.getItem('pw')||'', CUR={item:null, plan:null};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+async function api(path, body){
+  const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-App-Password':PW},body:JSON.stringify(body||{})});
+  const j=await r.json().catch(()=>({detail:'Сервер не ответил (возможно, превышено время ожидания)'}));
+  if(r.status===401){localStorage.removeItem('pw');location.reload()}
+  if(!r.ok) throw new Error(j.detail||('Ошибка '+r.status));
+  return j;
+}
+async function login(){
+  PW=$('pw').value; $('lerr').textContent='';
+  try{await api('/api/login');localStorage.setItem('pw',PW);show()}catch(e){$('lerr').textContent=e.message}
+}
+async function show(){
+  $('login').classList.add('hidden');$('app').classList.remove('hidden');
+  let b=localStorage.getItem('brand');
+  if(!b){b=(await (await fetch('/api/brand')).json()).brand}
+  $('brand').value=b;
+  const p=localStorage.getItem('plan'); if(p){CUR.plan=JSON.parse(p);renderPlan()}
+}
+function saveBrand(){localStorage.setItem('brand',$('brand').value);$('b-st').textContent='Сохранено ✓'}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+function tab(t){
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));
+  ['plan','script','carousel','brand'].forEach(x=>$('t-'+x).classList.toggle('hidden',x!==t));
+}
+async function run(btn, st, fn){
+  btn.disabled=true; const t0=Date.now(); const iv=setInterval(()=>$(st).textContent=`Claude думает… ${Math.round((Date.now()-t0)/1000)} с`,1000);
+  try{await fn();$(st).textContent='Готово ✓'}catch(e){$(st).innerHTML='<span class="err">'+esc(e.message)+'</span>'}
+  finally{clearInterval(iv);btn.disabled=false}
+}
+const brand=()=>$('brand').value;
+
+function makePlan(btn){run(btn,'p-st',async()=>{
+  CUR.plan=await api('/api/plan',{brand:brand(),days:+$('p-days').value,start:$('p-start').value,focus:$('p-focus').value});
+  localStorage.setItem('plan',JSON.stringify(CUR.plan));renderPlan();
+})}
+function renderPlan(){
+  const p=CUR.plan; if(!p)return;
+  let h=`<div class="card"><p>${esc(p.strategy_summary)}</p>
+  <button class="mini" onclick="dlCSV()">Скачать CSV для Excel</button>
+  <table><tr><th>#</th><th>Дата</th><th>Формат</th><th>Рубрика</th><th>Тема и хук</th><th></th></tr>`;
+  p.items.forEach((it,i)=>{h+=`<tr><td>${i+1}</td><td>${esc(it.date)}</td><td><span class="tag ${it.format}">${it.format==='reels'?'рилс':'карусель'}</span></td>
+   <td>${esc(it.pillar)}</td><td><b>${esc(it.topic)}</b><br><span class="mut">${esc(it.hook)}</span></td>
+   <td><button class="mini" onclick="useItem(${i})">${it.format==='reels'?'Сценарий':'Карусель'} →</button></td></tr>`});
+  $('p-out').innerHTML=h+'</table></div>';
+}
+function useItem(i){
+  const it=CUR.plan.items[i];CUR.item=it;
+  if(it.format==='reels'){$('s-topic').value=it.topic;tab('script')}else{$('c-topic').value=it.topic;tab('carousel')}
+}
+function dlCSV(){
+  const rows=[['Дата','Формат','Рубрика','Тема','Хук','Цель','Тезисы','CTA']].concat(CUR.plan.items.map(i=>[i.date,i.format,i.pillar,i.topic,i.hook,i.goal,i.key_points.join(' | '),i.cta]));
+  const csv='﻿'+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\n');
+  save(new Blob([csv],{type:'text/csv'}),'content-plan.csv');
+}
+const itemFor=topic=>CUR.item&&CUR.item.topic===topic?CUR.item:null;
+
+function makeScript(btn){run(btn,'s-st',async()=>{
+  const t=$('s-topic').value.trim(); if(!t)throw new Error('Введите тему');
+  const s=CUR.script=await api('/api/script',{brand:brand(),topic:t,item:itemFor(t),duration:+$('s-dur').value});
+  let h=`<div class="card"><h2>${esc(s.title)}</h2><p><b>Хук:</b> ${esc(s.hook)}<br><b>Обложка:</b> ${esc(s.cover_text)} · <b>Музыка:</b> ${esc(s.music_mood)}</p>
+  <table><tr><th>#</th><th>Сек</th><th>В кадре</th><th>Говорить</th><th>Надпись</th></tr>`;
+  s.scenes.forEach(c=>h+=`<tr><td>${c.n}</td><td>${c.duration_sec}</td><td>${esc(c.visual)}</td><td>${esc(c.voiceover)}</td><td>${esc(c.on_screen_text)}</td></tr>`);
+  h+=`</table><h3>Советы по съёмке</h3><ul>${s.filming_tips.map(t=>'<li>'+esc(t)+'</li>').join('')}</ul>
+  <h3>Подпись</h3><pre id="s-cap">${esc(s.caption+'\n\n'+s.hashtags.join(' '))}</pre>
+  <button class="mini" onclick="copy('s-cap')">Копировать подпись</button>
+  <button class="mini" onclick="dlJSON(JSON.stringify(CUR.script,null,2),'script.json')">Скачать JSON (для монтажа)</button></div>`;
+  $('s-out').innerHTML=h;
+})}
+
+function makeCarousel(btn){run(btn,'c-st',async()=>{
+  const t=$('c-topic').value.trim(); if(!t)throw new Error('Введите тему');
+  const r=await api('/api/carousel',{brand:brand(),topic:t,item:itemFor(t),slides:+$('c-n').value});
+  const shot='<script src="/static/modern-screenshot.js"><\/script>';
+  let h=`<div class="card"><div class="slides">`;
+  r.html.forEach((x,i)=>h+=`<div class="slide"><iframe id="sl${i}" srcdoc="${esc(x.replace('</head>',shot+'</head>'))}"></iframe></div>`);
+  h+=`</div><button class="btn" onclick="dlSlides(${r.html.length},this)">Скачать слайды JPG</button>
+  <h3>Подпись</h3><pre id="c-cap">${esc(r.carousel.caption+'\n\n'+r.carousel.hashtags.join(' '))}</pre>
+  <button class="mini" onclick="copy('c-cap')">Копировать подпись</button></div>`;
+  $('c-out').innerHTML=h;
+})}
+async function dlSlides(n,btn){
+  btn.disabled=true;
+  try{for(let i=0;i<n;i++){
+    const w=$('sl'+i).contentWindow;
+    await w.document.fonts.ready;
+    const url=await w.modernScreenshot.domToJpeg(w.document.body,{width:1080,height:1350,quality:.95,scale:1});
+    const a=document.createElement('a');a.href=url;a.download=`slide_${String(i+1).padStart(2,'0')}.jpg`;a.click();
+    await new Promise(r=>setTimeout(r,300));
+  }}catch(e){alert('Не удалось сохранить: '+e.message)}finally{btn.disabled=false}
+}
+function copy(id){navigator.clipboard.writeText($(id).textContent)}
+function dlJSON(s,name){save(new Blob([s],{type:'application/json'}),name)}
+function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
+if(PW){api('/api/login').then(show).catch(()=>{})}
+</script>
+</body></html>

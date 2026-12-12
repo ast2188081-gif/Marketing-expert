@@ -1,0 +1,4 @@
+output/
+examples/
+*.zip
+.env

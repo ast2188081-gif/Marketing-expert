@@ -12,7 +12,7 @@ from .prompts import system_prompt
 from .config import out_dir
 
 
-def make_plan(brand: dict, days: int = 30, start: str | None = None, focus: str = "") -> Path:
+def generate_plan(brand: dict, days: int = 30, start: str | None = None, focus: str = "") -> ContentPlan:
     start_date = dt.date.fromisoformat(start) if start else dt.date.today() + dt.timedelta(days=1)
     p = brand.get("posting", {})
     prompt = f"""Составь контент-план для Instagram на {days} дней, начиная с {start_date.isoformat()}.
@@ -22,8 +22,12 @@ def make_plan(brand: dict, days: int = 30, start: str | None = None, focus: str 
 продающие публикации ближе к концу каждой недели.
 {('Фокус периода: ' + focus) if focus else ''}
 Темы не должны повторяться; хуки — конкретные и разные по механике (ошибка, цифра, миф, история, вопрос)."""
-    plan = ask(system_prompt(brand), prompt, ContentPlan)
+    return ask(system_prompt(brand), prompt, ContentPlan)
 
+
+def make_plan(brand: dict, days: int = 30, start: str | None = None, focus: str = "") -> Path:
+    start_date = dt.date.fromisoformat(start) if start else dt.date.today() + dt.timedelta(days=1)
+    plan = generate_plan(brand, days, start_date.isoformat(), focus)
     d = out_dir("plans")
     stamp = start_date.isoformat()
     json_path = d / f"plan_{stamp}.json"

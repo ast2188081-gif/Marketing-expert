@@ -15,7 +15,7 @@ def slug(text: str) -> str:
     return re.sub(r"[\s_]+", "-", s).strip("-")[:50] or "item"
 
 
-def make_script(brand: dict, topic: str, item: dict | None = None, duration: int = 40) -> Path:
+def generate_script(brand: dict, topic: str, item: dict | None = None, duration: int = 40) -> VideoScript:
     ctx = ""
     if item:
         ctx = (f"Хук из плана: {item['hook']}\nЦель: {item['goal']}\n"
@@ -30,7 +30,11 @@ def make_script(brand: dict, topic: str, item: dict | None = None, duration: int
 - Последняя сцена — CTA.
 - Подпись: 3–6 коротких абзацев, первая строка — хук, в конце CTA. Хештегов не больше {brand.get('posting', {}).get('hashtags_max', 5)}.
 - filming_tips — практичные советы для съёмки на телефон."""
-    script = ask(system_prompt(brand), prompt, VideoScript)
+    return ask(system_prompt(brand), prompt, VideoScript)
+
+
+def make_script(brand: dict, topic: str, item: dict | None = None, duration: int = 40) -> Path:
+    script = generate_script(brand, topic, item, duration)
     d = out_dir("scripts")
     base = d / slug(script.title)
     base.with_suffix(".json").write_text(script.model_dump_json(indent=2), encoding="utf-8")

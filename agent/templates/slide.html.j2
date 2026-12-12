@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
+{% if webfonts %}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap">{% endif %}
 <style>
   :root { --bg: {{ d.bg }}; --fg: {{ d.text }}; --accent: {{ d.accent }}; }
   * { margin:0; padding:0; box-sizing:border-box; }
@@ -25,7 +26,7 @@
   .cta .btn { margin-top:56px; display:inline-block; align-self:flex-start; background:var(--accent); color:var(--bg);
               font-size:40px; font-weight:800; padding:28px 48px; border-radius:100px; }
   .footer { position:absolute; left:96px; right:96px; bottom:70px; display:flex; justify-content:space-between;
-            font-size:28px; opacity:.6; }
+            font-size:28px; opacity:.6; white-space:nowrap; }
   .bar { position:absolute; left:0; top:0; height:14px; background:var(--accent); width:{{ (100 * idx / total)|round(1) }}%; }
   {% if d.template == 'light' %}
   .wrap { inset:110px; }

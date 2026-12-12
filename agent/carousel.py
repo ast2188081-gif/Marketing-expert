@@ -17,7 +17,7 @@ from .scripts import slug
 TPL = Environment(loader=FileSystemLoader(Path(__file__).parent / "templates"), autoescape=True)
 
 
-def write_carousel(brand: dict, topic: str, item: dict | None = None, slides: int = 8) -> Path:
+def generate_carousel(brand: dict, topic: str, item: dict | None = None, slides: int = 8) -> Carousel:
     ctx = ""
     if item:
         ctx = f"Хук: {item['hook']}\nТезисы: {'; '.join(item['key_points'])}\nCTA: {item['cta']}"
@@ -28,7 +28,11 @@ def write_carousel(brand: dict, topic: str, item: dict | None = None, slides: in
 Текст крупный и короткий: заголовок до 8 слов, body до 35 слов.
 highlight — 1–2 слова ИЗ title, которые выделить цветом.
 Подпись: первая строка — хук, затем 3–5 абзацев, CTA. Хештегов не больше {brand.get('posting', {}).get('hashtags_max', 5)}."""
-    car = ask(system_prompt(brand), prompt, Carousel)
+    return ask(system_prompt(brand), prompt, Carousel)
+
+
+def write_carousel(brand: dict, topic: str, item: dict | None = None, slides: int = 8) -> Path:
+    car = generate_carousel(brand, topic, item, slides)
     d = out_dir("carousels", slug(car.topic))
     (d / "carousel.json").write_text(car.model_dump_json(indent=2), encoding="utf-8")
     return d / "carousel.json"
@@ -40,6 +44,16 @@ def _title_html(title: str, highlight: str) -> str:
     if h and h in t:
         t = t.replace(h, f'<span class="hl">{h}</span>', 1)
     return t
+
+
+def slides_html(brand: dict, car: Carousel, webfonts: bool = False) -> list[str]:
+    """HTML каждого слайда (используется веб-версией: картинки делает браузер)."""
+    d = brand.get("design", {})
+    cta = brand.get("expert", {}).get("cta_default", "")
+    tpl = TPL.get_template("slide.html.j2")
+    return [tpl.render(s=s, d=d, idx=i, total=len(car.slides), cta=cta, webfonts=webfonts,
+                       title_html=_title_html(s.title, s.highlight))
+            for i, s in enumerate(car.slides, 1)]
 
 
 def render_carousel(brand: dict, carousel_json: str | Path) -> list[Path]:

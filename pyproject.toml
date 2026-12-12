@@ -1,0 +1,16 @@
+[project]
+name = "marketing-expert"
+version = "0.2.0"
+description = "ИИ-агент контента для Instagram"
+requires-python = ">=3.12"
+# Зависимости веб-версии (Vercel). Для работы на компьютере: pip install -r requirements.txt
+dependencies = [
+    "anthropic>=2.20",
+    "pydantic>=2.6",
+    "pyyaml>=6.0",
+    "jinja2>=3.1",
+    "fastapi>=0.117",
+]
+
+[tool.vercel]
+entrypoint = "web.server:app"
