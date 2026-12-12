@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<style>
+  :root { --bg: {{ d.bg }}; --fg: {{ d.text }}; --accent: {{ d.accent }}; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:1080px; height:1350px; }
+  body { background:var(--bg); color:var(--fg); font-family:'{{ d.font }}', 'Inter', 'DejaVu Sans', sans-serif;
+         position:relative; overflow:hidden; }
+  .wrap { position:absolute; inset:96px 96px 150px 96px; display:flex; flex-direction:column; justify-content:{{ 'flex-end' if s.kind=='cover' else 'center' }}; }
+  .num { font-size:30px; font-weight:700; color:var(--accent); letter-spacing:2px; margin-bottom:36px; }
+  h1 { font-weight:800; line-height:1.05; letter-spacing:-2px; }
+  .cover h1 { font-size:{{ 112 if s.title|length < 40 else 92 }}px; }
+  .content h1, .list h1, .cta h1 { font-size:{{ 76 if s.title|length < 45 else 64 }}px; margin-bottom:44px; }
+  .quote h1 { font-size:64px; font-style:italic; font-weight:600; }
+  .quote h1::before { content:'“'; display:block; font-size:200px; line-height:.6; color:var(--accent); }
+  .hl { color:var(--accent); }
+  p { font-size:42px; line-height:1.38; opacity:.88; white-space:pre-line; }
+  .cover p { font-size:40px; margin-top:40px; }
+  ul { list-style:none; }
+  li { font-size:42px; line-height:1.3; padding:22px 0 22px 70px; position:relative; border-bottom:2px solid color-mix(in srgb, var(--fg) 14%, transparent); }
+  li::before { content:counter(i); counter-increment:i; position:absolute; left:0; top:20px; width:48px; height:48px;
+               border-radius:50%; background:var(--accent); color:var(--bg); font-size:28px; font-weight:800;
+               display:flex; align-items:center; justify-content:center; }
+  ul { counter-reset:i; }
+  .cta .btn { margin-top:56px; display:inline-block; align-self:flex-start; background:var(--accent); color:var(--bg);
+              font-size:40px; font-weight:800; padding:28px 48px; border-radius:100px; }
+  .footer { position:absolute; left:96px; right:96px; bottom:70px; display:flex; justify-content:space-between;
+            font-size:28px; opacity:.6; }
+  .bar { position:absolute; left:0; top:0; height:14px; background:var(--accent); width:{{ (100 * idx / total)|round(1) }}%; }
+  {% if d.template == 'light' %}
+  .wrap { inset:110px; }
+  .cover h1 { letter-spacing:-1px; }
+  .bar { height:8px; }
+  .deco { position:absolute; right:-160px; top:-160px; width:520px; height:520px; border-radius:50%;
+          background:var(--accent); opacity:.14; }
+  {% endif %}
+</style></head>
+<body>
+  <div class="bar"></div>
+  {% if d.template == 'light' %}<div class="deco"></div>{% endif %}
+  <div class="wrap {{ s.kind }}">
+    {% if s.kind != 'cover' %}<div class="num">{{ '%02d' % idx }} / {{ '%02d' % total }}</div>{% endif %}
+    <h1>{{ title_html|safe }}</h1>
+    {% if s.kind == 'list' %}
+      <ul>{% for line in s.body.split('\n') if line.strip() %}<li>{{ line.strip().lstrip('-•0123456789.) ') }}</li>{% endfor %}</ul>
+    {% elif s.body %}
+      <p>{{ s.body }}</p>
+    {% endif %}
+    {% if s.kind == 'cta' and cta %}<div class="btn">{{ cta }}</div>{% endif %}
+  </div>
+  <div class="footer"><span>{{ d.logo_text }}</span><span>{{ 'Листай →' if idx < total else 'Сохрани ♥' }}</span></div>
+</body></html>
