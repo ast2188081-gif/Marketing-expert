@@ -64,14 +64,16 @@ def _title_parts(title: str, highlight: str) -> tuple[str, str]:
     # знаки препинания в начале второй строки («, которые…») переносим к первой части
     while b and b[0] in ",.:;!?…":
         a, b = a + b[0], b[1:].lstrip()
-    return a, b.lower()
+    return a, b
 
 
-def _render_slide(tpl_main, tpl_ed, d: dict, s, i: int, total: int, cta: str, webfonts: bool) -> str:
+def _render_slide(tpl_main, tpl_ed, d: dict, s, i: int, total: int, cta: str, webfonts: bool,
+                  num: int | None = None) -> str:
     if d.get("template") == "editorial":
         a, b = _title_parts(s.title, s.highlight)
         items = [x.strip().lstrip("-•0123456789.) ") for x in s.body.split("\n") if x.strip()]
-        return tpl_ed.render(s=s, d=d, idx=i, total=total, cta=cta, webfonts=webfonts, a=a, b=b, items=items)
+        return tpl_ed.render(s=s, d=d, idx=i, total=total, cta=cta, webfonts=webfonts, a=a, b=b, items=items,
+                             num=num)
     return tpl_main.render(s=s, d=d, idx=i, total=total, cta=cta, webfonts=webfonts,
                            title_html=_title_html(s.title, s.highlight))
 
@@ -81,8 +83,18 @@ def slides_html(brand: dict, car: Carousel, webfonts: bool = False) -> list[str]
     d = brand.get("design", {})
     cta = brand.get("expert", {}).get("cta_default", "")
     t1, t2 = TPL.get_template("slide.html.j2"), TPL.get_template("slide_editorial.html.j2")
-    return [_render_slide(t1, t2, d, s, i, len(car.slides), cta, webfonts)
+    nums = _content_numbers(car)
+    return [_render_slide(t1, t2, d, s, i, len(car.slides), cta, webfonts, nums[i - 1])
             for i, s in enumerate(car.slides, 1)]
+
+
+def _content_numbers(car: Carousel) -> list[int]:
+    """Номер «( 01 )» идёт подряд только по текстовым слайдам."""
+    out, n = [], 0
+    for s in car.slides:
+        n += s.kind == "content"
+        out.append(n)
+    return out
 
 
 def render_carousel(brand: dict, carousel_json: str | Path) -> list[Path]:
@@ -102,8 +114,9 @@ def render_carousel(brand: dict, carousel_json: str | Path) -> list[Path]:
     with sync_playwright() as pw:
         browser = pw.chromium.launch(**launch)
         page = browser.new_page(viewport={"width": 1080, "height": 1350}, device_scale_factor=1)
+        nums = _content_numbers(car)
         for i, s in enumerate(car.slides, 1):
-            page.set_content(_render_slide(t1, t2, d, s, i, len(car.slides), cta, webfonts=True))
+            page.set_content(_render_slide(t1, t2, d, s, i, len(car.slides), cta, webfonts=True, num=nums[i - 1]))
             page.wait_for_load_state("networkidle")
             page.evaluate("document.fonts.ready")
             # Instagram API принимает только JPEG
