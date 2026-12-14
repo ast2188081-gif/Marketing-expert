@@ -60,7 +60,11 @@ def _title_parts(title: str, highlight: str) -> tuple[str, str]:
         w = t.split()
         k = 1 if len(w) <= 3 else len(w) // 2
         a, b = " ".join(w[:k]), " ".join(w[k:])
-    return a.strip(), b.strip().lower()
+    a, b = a.strip(), b.strip()
+    # знаки препинания в начале второй строки («, которые…») переносим к первой части
+    while b and b[0] in ",.:;!?…":
+        a, b = a + b[0], b[1:].lstrip()
+    return a, b.lower()
 
 
 def _render_slide(tpl_main, tpl_ed, d: dict, s, i: int, total: int, cta: str, webfonts: bool) -> str:
