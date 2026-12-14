@@ -34,12 +34,16 @@ content_mix:
 
 # Фирменный стиль каруселей
 design:
-  template: "bold"          # bold | light
-  bg: "#111111"
-  text: "#F5F5F5"
-  accent: "#FF5A36"
-  font: "Inter"             # должен быть установлен в системе, либо Google Fonts в шаблоне
-  logo_text: "@anna.marketing"
+  template: "editorial"     # editorial (фирменный стиль из Фигмы) | bold | light
+  bg: "#F7F4F4"             # молочный
+  text: "#1B1B1B"           # графит
+  accent: "#9F1316"         # бордовый
+  accent2: "#E7DDC4"        # бежевый (плашки, кнопки)
+  font_title: "TT Livret"   # курсивные заголовки; если не установлен — Playfair Display
+  font_body: "Helvetica"    # основной текст
+  font: "Inter"             # для шаблонов bold/light
+  logo_text: "@natalyabadigova"
+  year: "2026"              # в правом нижнем углу; оставьте пустым — будет «Листай →»
 
 # Монтаж видео
 video:

@@ -21,14 +21,19 @@ def generate_carousel(brand: dict, topic: str, item: dict | None = None, slides:
     ctx = ""
     if item:
         ctx = f"Хук: {item['hook']}\nТезисы: {'; '.join(item['key_points'])}\nCTA: {item['cta']}"
+    if brand.get("design", {}).get("template") == "editorial":
+        hl = ("highlight — НАЧАЛО title (1–2 слова), оно пишется курсивом, остальное — второй строкой; "
+              "для quote title — сама цитата.")
+    else:
+        hl = "highlight — 1–2 слова ИЗ title, которые выделить цветом."
     prompt = f"""Сделай карусель для Instagram на тему «{topic}», {slides} слайдов.
 {ctx}
 Структура: 1 — cover (сильный заголовок-хук + подзаголовок), далее польза
 (content / list / quote), последний — cta. Один слайд = одна мысль.
 Текст крупный и короткий: заголовок до 8 слов, body до 35 слов.
-highlight — 1–2 слова ИЗ title, которые выделить цветом.
+{hl}
 Подпись: первая строка — хук, затем 3–5 абзацев, CTA. Хештегов не больше {brand.get('posting', {}).get('hashtags_max', 5)}."""
-    return ask(system_prompt(brand), prompt, Carousel)
+    return ask(system_prompt(brand), prompt.replace("{hl}", hl), Carousel)
 
 
 def write_carousel(brand: dict, topic: str, item: dict | None = None, slides: int = 8) -> Path:
@@ -46,13 +51,33 @@ def _title_html(title: str, highlight: str) -> str:
     return t
 
 
+def _title_parts(title: str, highlight: str) -> tuple[str, str]:
+    """Заголовок в фирменном стиле: первая часть — курсивная антиква, вторая — гротеск строчными."""
+    t, h = title.strip(), (highlight or "").strip()
+    if h and t.lower().startswith(h.lower()) and len(h) < len(t):
+        a, b = t[:len(h)], t[len(h):]
+    else:
+        w = t.split()
+        k = 1 if len(w) <= 3 else len(w) // 2
+        a, b = " ".join(w[:k]), " ".join(w[k:])
+    return a.strip(), b.strip().lower()
+
+
+def _render_slide(tpl_main, tpl_ed, d: dict, s, i: int, total: int, cta: str, webfonts: bool) -> str:
+    if d.get("template") == "editorial":
+        a, b = _title_parts(s.title, s.highlight)
+        items = [x.strip().lstrip("-•0123456789.) ") for x in s.body.split("\n") if x.strip()]
+        return tpl_ed.render(s=s, d=d, idx=i, total=total, cta=cta, webfonts=webfonts, a=a, b=b, items=items)
+    return tpl_main.render(s=s, d=d, idx=i, total=total, cta=cta, webfonts=webfonts,
+                           title_html=_title_html(s.title, s.highlight))
+
+
 def slides_html(brand: dict, car: Carousel, webfonts: bool = False) -> list[str]:
     """HTML каждого слайда (используется веб-версией: картинки делает браузер)."""
     d = brand.get("design", {})
     cta = brand.get("expert", {}).get("cta_default", "")
-    tpl = TPL.get_template("slide.html.j2")
-    return [tpl.render(s=s, d=d, idx=i, total=len(car.slides), cta=cta, webfonts=webfonts,
-                       title_html=_title_html(s.title, s.highlight))
+    t1, t2 = TPL.get_template("slide.html.j2"), TPL.get_template("slide_editorial.html.j2")
+    return [_render_slide(t1, t2, d, s, i, len(car.slides), cta, webfonts)
             for i, s in enumerate(car.slides, 1)]
 
 
@@ -63,7 +88,7 @@ def render_carousel(brand: dict, carousel_json: str | Path) -> list[Path]:
     car = Carousel.model_validate_json(path.read_text(encoding="utf-8"))
     d = brand.get("design", {})
     cta = brand.get("expert", {}).get("cta_default", "")
-    tpl = TPL.get_template("slide.html.j2")
+    t1, t2 = TPL.get_template("slide.html.j2"), TPL.get_template("slide_editorial.html.j2")
     out = path.parent
     files: list[Path] = []
 
@@ -74,9 +99,9 @@ def render_carousel(brand: dict, carousel_json: str | Path) -> list[Path]:
         browser = pw.chromium.launch(**launch)
         page = browser.new_page(viewport={"width": 1080, "height": 1350}, device_scale_factor=1)
         for i, s in enumerate(car.slides, 1):
-            page.set_content(tpl.render(s=s, d=d, idx=i, total=len(car.slides), cta=cta,
-                                        title_html=_title_html(s.title, s.highlight)))
-            page.wait_for_timeout(150)  # шрифты
+            page.set_content(_render_slide(t1, t2, d, s, i, len(car.slides), cta, webfonts=True))
+            page.wait_for_load_state("networkidle")
+            page.evaluate("document.fonts.ready")
             # Instagram API принимает только JPEG
             f = out / f"slide_{i:02d}.jpg"
             page.screenshot(path=str(f), type="jpeg", quality=95)
