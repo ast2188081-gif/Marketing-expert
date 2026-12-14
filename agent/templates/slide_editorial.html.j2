@@ -3,6 +3,20 @@
    бордовый #9F1316, графит #1B1B1B, беж #E7DDC4, молочный #F7F4F4;
    заголовок = курсивная антиква (TT Livret) + гротеск (Helvetica) со сдвигом вправо;
    номера в скобках «( 01 )», подвал @ник … год. #}
+{% macro flake(x, y, size, color, op, rot=0) -%}
+<svg class="flake" style="left:{{x}}px;top:{{y}}px;width:{{size}}px;height:{{size}}px;opacity:{{op}};transform:rotate({{rot}}deg)" viewBox="-50 -50 100 100" fill="none" stroke="{{color}}" stroke-width="3.2" stroke-linecap="round">
+{% for a in [0,60,120] %}<g transform="rotate({{a}})"><line x1="0" y1="-46" x2="0" y2="46"/>
+<polyline points="-11,-34 0,-24 11,-34"/><polyline points="-11,34 0,24 11,34"/><polyline points="-8,-14 0,-8 8,-14"/><polyline points="-8,14 0,8 8,14"/></g>{% endfor %}
+<circle r="5" fill="{{color}}" stroke="none"/></svg>
+{%- endmacro %}
+{% macro garland(line, c1, c2) -%}
+<svg class="garland" viewBox="0 0 1080 120" preserveAspectRatio="none">
+<path d="M-10,18 Q135,78 270,22 T540,22 T810,22 T1090,18" fill="none" stroke="{{line}}" stroke-width="2.5" opacity="0.55"/>
+{% for x,y in [(60,40),(135,52),(210,40),(330,40),(405,52),(480,38),(600,40),(675,52),(750,38),(870,40),(945,52),(1020,38)] %}
+<g transform="translate({{x}},{{y}})"><rect x="-5" y="-6" width="10" height="9" rx="2" fill="{{line}}" opacity="0.7"/>
+<ellipse cx="0" cy="13" rx="9" ry="13" fill="{{ c1 if loop.index is odd else c2 }}"/></g>{% endfor %}
+</svg>
+{%- endmacro %}
 <html lang="ru"><head><meta charset="utf-8">
 {% if webfonts %}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,400;1,500&family=Inter:wght@300;400&display=swap">{% endif %}
 <style>
@@ -20,7 +34,7 @@
               padding-left:{{ 0 if s.kind == 'cover' and b|length > 22 else 160 }}px; margin-top:6px; }
   .top, .footer { position:absolute; left:64px; right:64px; display:flex; justify-content:space-between;
                   font-size:28px; color:var(--gray); white-space:nowrap; }
-  .top { top:52px; } .footer { bottom:56px; }
+  .top { top:{{ 120 if d.festive else 52 }}px; } .footer { bottom:56px; }
   .on-red .top, .on-red .footer { color:rgba(255,255,255,.6); }
   .tag { background:var(--beige); color:var(--ink); border-radius:40px; padding:8px 22px; font-size:24px; }
   .num { display:flex; align-items:center; gap:14px; color:var(--red); font-size:40px; }
@@ -58,19 +72,43 @@
   .cta .band { position:absolute; left:0; right:0; bottom:0; height:560px; padding:80px 88px 150px; display:flex; flex-direction:column; justify-content:center; gap:48px; }
   .cta .band p { font-size:38px; }
   .btn { align-self:flex-start; max-width:100%; background:var(--beige); color:var(--ink); font-size:{{ 36 if (cta or '')|length < 30 else 30 }}px; line-height:1.2; padding:24px 44px; border-radius:60px; }
+
+  {% if d.festive %}
+  .flake { position:absolute; pointer-events:none; z-index:2; }
+  .cover, .content, .list, .quote, .cta, .top, .footer { z-index:1; }
+  .content .head, .cta .band { overflow:hidden; }
+  .garland { position:absolute; left:0; right:0; top:0; height:120px; z-index:2; }
+  .tag-ny { display:inline-block; align-self:flex-start; background:var(--beige); color:var(--red); border-radius:40px;
+            padding:10px 28px; font-size:28px; margin-bottom:44px; }
+  {% endif %}
 </style></head>
 <body class="{{ 'on-red red' if s.kind == 'cover' else '' }}">
+  
+  {% if d.festive %}
+    {% if s.kind in ['cover','content'] %}{{ garland('#E7DDC4', '#E7DDC4', '#ffffff') }}{% else %}{{ garland('#9F1316', '#9F1316', '#E7DDC4') }}{% endif %}
+    {% if s.kind == 'cover' %}
+      {{ flake(700, 90, 300, '#E7DDC4', 0.55, 10) }}{{ flake(560, 380, 120, '#ffffff', 0.35, 25) }}
+      {{ flake(900, 470, 90, '#E7DDC4', 0.45) }}{{ flake(110, 150, 70, '#ffffff', 0.25, 15) }}{{ flake(380, 70, 50, '#E7DDC4', 0.4) }}
+    {% elif s.kind == 'content' %}
+      {{ flake(870, 200, 150, '#E7DDC4', 0.35, 12) }}{{ flake(880, 1060, 150, '#9F1316', 0.10, 20) }}
+    {% elif s.kind == 'cta' %}
+      {{ flake(870, 220, 140, '#9F1316', 0.14, 8) }}{{ flake(880, 1050, 110, '#E7DDC4', 0.45) }}
+    {% else %}
+      {{ flake(840, 1000, 150, '#9F1316', 0.12, 8) }}{{ flake(60, 1080, 120, '#9F1316', 0.09, 25) }}{{ flake(930, 1120, 70, '#E7DDC4', 0.9) }}
+    {% endif %}
+  {% endif %}
   <div class="top"><span></span><span>{{ '%02d' % idx }}/{{ '%02d' % total }}</span></div>
 
   {% if s.kind == 'cover' %}
     <div class="cover">
-      <h1 class="title"><span class="a serif">{{ a }}</span>{% if b %}<span class="b">{{ b }}</span>{% endif %}</h1>
+      {% if d.festive and d.festive_tag %}<span class="tag-ny">{{ d.festive_tag }}</span>{% endif %}
+      <h1 class="title"><span class="a serif">{{ a }}</span>{% if b %}<span class="b">{{ b|replace("-", "‑") }}</span>{% endif %}</h1>
       {% if s.body %}<p>{{ s.body }}</p>{% endif %}
     </div>
 
   {% elif s.kind == 'list' %}
     <div class="list">
-      <h1 class="title"><span class="a serif">{{ a }}</span>{% if b %}<span class="b">{{ b }}</span>{% endif %}</h1>
+      <h1 class="title"><span class="a serif">{{ a }}</span>{% if b %}<span class="b">{{ b|replace("-", "‑") }}</span>{% endif %}</h1>
       <ul>{% for it in items %}<li><i>{{ '%02d' % loop.index }}</i><span>{{ it }}</span></li>{% endfor %}</ul>
     </div>
 
@@ -82,7 +120,7 @@
 
   {% elif s.kind == 'cta' %}
     <div class="cta">
-      <div class="head"><h1 class="title"><span class="a serif">{{ a }}</span>{% if b %}<span class="b">{{ b }}</span>{% endif %}</h1></div>
+      <div class="head"><h1 class="title"><span class="a serif">{{ a }}</span>{% if b %}<span class="b">{{ b|replace("-", "‑") }}</span>{% endif %}</h1></div>
       <div class="band red">
         {% if s.body %}<p>{{ s.body }}</p>{% endif %}
         {% if cta and cta.split('—')[0].strip().lower() not in (s.body or '').lower() %}<div class="btn">{{ cta }}</div>{% endif %}
@@ -91,7 +129,7 @@
 
   {% else %}
     <div class="content">
-      <div class="head red"><h1 class="title"><span class="a serif">{{ a }}</span>{% if b %}<span class="b">{{ b }}</span>{% endif %}</h1></div>
+      <div class="head red"><h1 class="title"><span class="a serif">{{ a }}</span>{% if b %}<span class="b">{{ b|replace("-", "‑") }}</span>{% endif %}</h1></div>
       <div class="body">
         <div class="num"><span class="p serif">(</span>{{ '%02d' % (num or idx - 1) }}<span class="p serif">)</span></div>
         <p>{{ s.body }}</p>
