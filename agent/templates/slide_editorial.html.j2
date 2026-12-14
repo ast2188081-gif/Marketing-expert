@@ -39,8 +39,8 @@
   /* список: красные кружки в два столбца — как «Что укрепляет связь» */
   .list { position:absolute; inset:150px 88px 150px; }
   .list .title { color:var(--red); }
-  .list ul { list-style:none; margin-top:80px; display:grid; grid-template-columns:{{ '1fr 1fr' if items|length > 3 else '1fr' }}; gap:56px 48px; }
-  .list li { display:flex; align-items:center; gap:28px; font-size:{{ 36 if items|length > 3 else 42 }}px; line-height:1.2; color:var(--red); }
+  .list ul { list-style:none; margin-top:80px; display:grid; grid-template-columns:{{ '1fr 1fr' if items|length > 4 else '1fr' }}; gap:{{ '56px 48px' if items|length > 4 else '44px' }}; }
+  .list li { display:flex; align-items:center; gap:28px; font-size:{{ 36 if items|length > 4 else 44 }}px; line-height:1.2; color:var(--red); }
   .list li i { flex:none; width:84px; height:84px; border:2px solid var(--red); border-radius:50%; font-style:normal;
                display:flex; align-items:center; justify-content:center; font-size:30px; }
 
@@ -53,11 +53,11 @@
   .quote .q p { margin-top:36px; font-size:36px; }
 
   /* призыв: заголовок сверху, бордовая плашка снизу — как «Важно!» */
-  .cta .head { position:absolute; left:88px; right:88px; top:200px; }
+  .cta .head { position:absolute; left:88px; right:88px; top:120px; bottom:560px; display:flex; flex-direction:column; justify-content:center; }
   .cta .head .title { color:var(--red); }
-  .cta .band { position:absolute; left:0; right:0; bottom:0; height:520px; padding:80px 88px 150px; display:flex; flex-direction:column; justify-content:space-between; }
+  .cta .band { position:absolute; left:0; right:0; bottom:0; height:560px; padding:80px 88px 150px; display:flex; flex-direction:column; justify-content:center; gap:48px; }
   .cta .band p { font-size:38px; }
-  .btn { align-self:flex-start; background:var(--beige); color:var(--ink); font-size:36px; padding:24px 44px; border-radius:60px; }
+  .btn { align-self:flex-start; max-width:100%; background:var(--beige); color:var(--ink); font-size:{{ 36 if (cta or '')|length < 30 else 30 }}px; line-height:1.2; padding:24px 44px; border-radius:60px; }
 </style></head>
 <body class="{{ 'on-red red' if s.kind == 'cover' else '' }}">
   <div class="top"><span></span><span>{{ '%02d' % idx }}/{{ '%02d' % total }}</span></div>
@@ -85,7 +85,7 @@
       <div class="head"><h1 class="title"><span class="a serif">{{ a }}</span>{% if b %}<span class="b">{{ b }}</span>{% endif %}</h1></div>
       <div class="band red">
         {% if s.body %}<p>{{ s.body }}</p>{% endif %}
-        {% if cta %}<div class="btn">{{ cta }}</div>{% endif %}
+        {% if cta and cta.split('—')[0].strip().lower() not in (s.body or '').lower() %}<div class="btn">{{ cta }}</div>{% endif %}
       </div>
     </div>
 
